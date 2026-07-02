@@ -1,0 +1,17 @@
+FROM node:20-slim AS base
+
+WORKDIR /app
+
+COPY agent_mcp/dashboard/package.json agent_mcp/dashboard/package-lock.json ./
+RUN npm ci
+
+COPY agent_mcp/dashboard/ .
+
+EXPOSE 3847
+
+ENV NODE_ENV=development
+ENV NEXT_PUBLIC_DEFAULT_SERVER_HOST=mcp-server
+ENV NEXT_PUBLIC_DEFAULT_SERVER_PORT=9876
+ENV NEXT_PUBLIC_AUTO_CONNECT=true
+
+CMD ["node", "scripts/start-dev.js"]

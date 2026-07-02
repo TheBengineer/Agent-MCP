@@ -1,0 +1,55 @@
+version: "3.9"
+
+services:
+  mcp-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agent-mcp-server
+    ports:
+      - "9876:9876"
+    volumes:
+      - agent-mcp-data:/data
+      - ./agent_mcp:/app/agent_mcp:ro
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      - OPENAI_CHAT_MODEL=${OPENAI_CHAT_MODEL:-gpt-4.1-2025-04-14}
+      - MCP_DEBUG=${MCP_DEBUG:-false}
+      - MCP_PROJECT_DIR=/data
+      - TZ=UTC
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9876/api/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    networks:
+      - agent-mcp-net
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    container_name: agent-mcp-dashboard
+    ports:
+      - "3847:3847"
+    environment:
+      - NEXT_PUBLIC_DEFAULT_SERVER_HOST=mcp-server
+      - NEXT_PUBLIC_DEFAULT_SERVER_PORT=9876
+      - NEXT_PUBLIC_AUTO_CONNECT=true
+      - NODE_ENV=development
+    depends_on:
+      mcp-server:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - agent-mcp-net
+
+volumes:
+  agent-mcp-data:
+
+networks:
+  agent-mcp-net:
+    driver: bridge
