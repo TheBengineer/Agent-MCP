@@ -166,7 +166,12 @@ AGENT_COLORS: List[str] = (
     ]
 )
 
-# --- OpenAI Model Configuration ---
+# --- OpenAI / OpenCode-Compatible API Configuration ---
+# Base URL for OpenAI-compatible API (set OPENAI_BASE_URL env var to override)
+OPENAI_BASE_URL: str = os.environ.get(
+    "OPENAI_BASE_URL", "https://api.openai.com/v1"
+)
+
 # Advanced mode flag - set by CLI
 ADVANCED_EMBEDDINGS: bool = False  # Default to simple mode
 
@@ -174,15 +179,19 @@ ADVANCED_EMBEDDINGS: bool = False  # Default to simple mode
 DISABLE_AUTO_INDEXING: bool = False  # Default to automatic indexing
 
 # Original/Simple mode configuration (default) - restored to original values
-SIMPLE_EMBEDDING_MODEL: str = (
-    "text-embedding-3-large"  # Original embedding model (unchanged)
+SIMPLE_EMBEDDING_MODEL: str = os.environ.get(
+    "OPENAI_EMBEDDING_MODEL", "text-embedding-3-large"
 )
-SIMPLE_EMBEDDING_DIMENSION: int = 1536  # Increased from 1024 for better performance
+SIMPLE_EMBEDDING_DIMENSION: int = int(
+    os.environ.get("OPENAI_EMBEDDING_DIMENSION", "1536")
+)
 
 # Advanced mode configuration - new enhanced mode
-ADVANCED_EMBEDDING_MODEL: str = "text-embedding-3-large"  # From main.py:178
-ADVANCED_EMBEDDING_DIMENSION: int = (
-    3072  # Full dimension for text-embedding-3-large for better code understanding
+ADVANCED_EMBEDDING_MODEL: str = os.environ.get(
+    "OPENAI_ADVANCED_EMBEDDING_MODEL", "text-embedding-3-large"
+)
+ADVANCED_EMBEDDING_DIMENSION: int = int(
+    os.environ.get("OPENAI_ADVANCED_EMBEDDING_DIMENSION", "3072")
 )
 
 # Dynamic configuration based on mode
@@ -193,11 +202,11 @@ EMBEDDING_DIMENSION: int = (
     ADVANCED_EMBEDDING_DIMENSION if ADVANCED_EMBEDDINGS else SIMPLE_EMBEDDING_DIMENSION
 )
 
-CHAT_MODEL: str = (
-    "gpt-4.1-2025-04-14"  # From main.py:179 (Ensure this matches your desired model)
+CHAT_MODEL: str = os.environ.get(
+    "OPENAI_CHAT_MODEL", "gpt-4.1-2025-04-14"
 )
-TASK_ANALYSIS_MODEL: str = (
-    "gpt-4.1-2025-04-14"  # Same model for consistent task placement analysis
+TASK_ANALYSIS_MODEL: str = os.environ.get(
+    "OPENAI_TASK_ANALYSIS_MODEL", CHAT_MODEL
 )
 MAX_EMBEDDING_BATCH_SIZE: int = 100  # From main.py:181
 MAX_CONTEXT_TOKENS: int = 1000000  # GPT-4.1 has 1M token context window

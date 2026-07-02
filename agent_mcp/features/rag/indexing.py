@@ -24,6 +24,7 @@ from ...core.config import (
     MAX_EMBEDDING_BATCH_SIZE,
     get_project_dir,
     OPENAI_API_KEY_ENV,  # Also import the API key env variable
+    OPENAI_BASE_URL,     # Base URL for OpenAI-compatible API
     ADVANCED_EMBEDDINGS,  # Import advanced mode flag at module level
 )
 from ...core import globals as g  # For server_running flag
@@ -84,6 +85,7 @@ async def _get_embeddings_batch_openai(
     batch_index_start: int,
     results_list: List[Optional[List[float]]],
     openai_api_key: str,  # Pass API key directly for true async client
+    openai_base_url: str = "https://api.openai.com/v1",  # Base URL for OpenAI-compatible API
 ) -> bool:
     """
     Processes a single batch of embeddings asynchronously using a new AsyncOpenAI client.
@@ -115,7 +117,7 @@ async def _get_embeddings_batch_openai(
 
         # Create a separate async client for each batch for true concurrency
         # Using async client directly with HTTPX to ensure truly parallel requests
-        async_client = openai.AsyncOpenAI(api_key=openai_api_key)
+        async_client = openai.AsyncOpenAI(api_key=openai_api_key, base_url=openai_base_url)
         response = await async_client.embeddings.create(
             input=validated_chunks,
             model=EMBEDDING_MODEL,
@@ -167,7 +169,16 @@ async def run_rag_indexing_periodically(
         logger.error("OpenAI Python library not loaded. RAG indexer cannot run.")
         return
 
+    # Flag to track if embeddings are supported (will be disabled on first API failure)
+    embeddings_api_supported = True
+
     while g.server_running:  # Uses global flag (main.py:521)
+        if not embeddings_api_supported:
+            # Embeddings previously failed - sleep and retry later in case the endpoint changed
+            await anyio.sleep(300)
+            # Try re-enabling after the long sleep to see if embeddings became available
+            embeddings_api_supported = True
+            continue
         cycle_start_time = time.time()
 
         # Log what content will be indexed based on mode
@@ -623,6 +634,7 @@ async def run_rag_indexing_periodically(
                                         batch_actual_start_index,
                                         all_embeddings_vectors,
                                         openai_api_key_for_batches,  # Pass the API key
+                                        OPENAI_BASE_URL,             # Pass the base URL
                                     )
                         except (
                             Exception
@@ -664,8 +676,14 @@ async def run_rag_indexing_periodically(
                             failed_embedding_count > len(all_embeddings_vectors) // 2
                         ):  # More than half failed
                             embeddings_api_successful = False
+                            embeddings_api_supported = False
                             logger.error(
                                 "More than half of the embeddings failed. Marking RAG indexing cycle for these sources as unsuccessful."
+                            )
+                            logger.warning(
+                                "Embeddings API appears to be unavailable at the configured endpoint. "
+                                "Disabling RAG indexing for this cycle. "
+                                "Use an endpoint that supports the embeddings API or set OPENAI_BASE_URL accordingly."
                             )
 
                     # Insert new chunks and embeddings into DB (Original main.py:697-722)

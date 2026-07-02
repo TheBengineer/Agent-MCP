@@ -17,7 +17,7 @@ except ImportError:
     openai = None # Make openai None so subsequent checks fail gracefully
 
 # Import configurations and global variables
-from ..core.config import logger, OPENAI_API_KEY_ENV # OPENAI_API_KEY_ENV from config
+from ..core.config import logger, OPENAI_API_KEY_ENV, OPENAI_BASE_URL # OPENAI_API_KEY_ENV from config, OPENAI_BASE_URL
 from ..core import globals as g # To store the client instance if needed globally
 
 # The openai_client instance will be stored in g.openai_client_instance
@@ -50,7 +50,8 @@ def initialize_openai_client() -> Optional[openai.OpenAI]:
     try:
         # Create the OpenAI client instance
         # Original main.py:191
-        client = openai.OpenAI(api_key=OPENAI_API_KEY_ENV)
+        logger.info(f"OpenAI client base URL: {OPENAI_BASE_URL}")
+        client = openai.OpenAI(api_key=OPENAI_API_KEY_ENV, base_url=OPENAI_BASE_URL)
 
         # Test the connection by making a simple, low-cost API call
         # Original main.py:193 (client.models.list())
